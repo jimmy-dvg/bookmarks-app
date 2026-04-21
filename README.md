@@ -1,50 +1,78 @@
-# Welcome to your Expo app 👋
+# Bookmarks App (Expo + React Native + Expo Router + Supabase)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Cross-platform bookmarks manager with:
 
-## Get started
+- Supabase Auth (email + password)
+- Home, Login, Register screens
+- Bookmarks list screen
+- Separate View / Add / Edit / Delete bookmark screens
+- Responsive layout for mobile and desktop web
 
-1. Install dependencies
+## Prerequisites
 
-   ```bash
-   npm install
-   ```
+- Node.js 18+
+- A Supabase project
 
-2. Start the app
+## Environment variables
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Create a `.env` file in the project root:
 
 ```bash
-npm run reset-project
+EXPO_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT-ID.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+`EXPO_PUBLIC_*` variables are exposed to the app at build/runtime by Expo.
 
-## Learn more
+## Supabase SQL setup
 
-To learn more about developing your project with Expo, look at the following resources:
+Run this SQL in your Supabase SQL editor:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```sql
+create table if not exists public.bookmarks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  url text not null,
+  description text not null default '',
+  created_at timestamptz not null default now()
+);
 
-## Join the community
+alter table public.bookmarks enable row level security;
 
-Join our community of developers creating universal apps.
+create policy "Users can read own bookmarks"
+on public.bookmarks for select
+using (auth.uid() = user_id);
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+create policy "Users can insert own bookmarks"
+on public.bookmarks for insert
+with check (auth.uid() = user_id);
+
+create policy "Users can update own bookmarks"
+on public.bookmarks for update
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+create policy "Users can delete own bookmarks"
+on public.bookmarks for delete
+using (auth.uid() = user_id);
+```
+
+## Install and run
+
+```bash
+npm install
+npx expo start
+```
+
+Use the terminal shortcuts to launch Android, iOS, or web.
+
+## Routes
+
+- `/` Home
+- `/login` Login
+- `/register` Register
+- `/bookmarks` Bookmarks list
+- `/bookmarks/add` Add bookmark
+- `/bookmarks/[id]` View bookmark
+- `/bookmarks/[id]/edit` Edit bookmark
+- `/bookmarks/[id]/delete` Delete bookmark
