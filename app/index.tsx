@@ -1,6 +1,6 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
@@ -35,16 +35,12 @@ export default function HomeScreen() {
         </Text>
 
         <View style={styles.actionsRow}>
-          <Link href="/login" asChild>
-            <Pressable style={[styles.button, styles.primaryButton]}>
-              <Text style={styles.primaryButtonText}>Login</Text>
-            </Pressable>
-          </Link>
-          <Link href="/register" asChild>
-            <Pressable style={[styles.button, styles.secondaryButton]}>
-              <Text style={styles.secondaryButtonText}>Register</Text>
-            </Pressable>
-          </Link>
+          <Pressable style={[styles.button, styles.primaryButton]} onPress={() => router.push('/login')}>
+            <Text style={styles.primaryButtonText}>Login</Text>
+          </Pressable>
+          <Pressable style={[styles.button, styles.secondaryButton]} onPress={() => router.push('/register')}>
+            <Text style={styles.secondaryButtonText}>Register</Text>
+          </Pressable>
         </View>
       </View>
     </PageShell>
@@ -70,11 +66,15 @@ const styles = StyleSheet.create({
     borderColor: '#e8ecf3',
     padding: 24,
     gap: 14,
-    shadowColor: '#10213c',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
+    ...(Platform.OS === 'web'
+      ? { boxShadow: '0px 8px 16px rgba(16, 33, 60, 0.08)' }
+      : {
+          shadowColor: '#10213c',
+          shadowOpacity: 0.08,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 3,
+        }),
     marginTop: 24,
   },
   eyebrow: {

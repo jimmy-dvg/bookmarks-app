@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getBookmark } from '@/lib/bookmarks-service';
 import type { Bookmark } from '@/types/bookmark';
 
 export default function ViewBookmarkScreen() {
@@ -29,20 +29,14 @@ export default function ViewBookmarkScreen() {
       }
 
       setErrorText(null);
-      const { data, error } = await supabase
-        .from('bookmarks')
-        .select('id, user_id, url, description, created_at')
-        .eq('id', id)
-        .eq('user_id', user.id)
-        .single();
-
-      if (error) {
-        setErrorText(error.message);
+      try {
+        const found = await getBookmark(user.id, id);
+        setBookmark(found);
+      } catch (error) {
+        setErrorText(error instanceof Error ? error.message : 'Failed to load bookmark.');
         setLoadingBookmark(false);
         return;
       }
-
-      setBookmark(data as Bookmark);
       setLoadingBookmark(false);
     };
 

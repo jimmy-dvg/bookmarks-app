@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
-import { supabase } from '@/lib/supabase';
+import { createBookmark } from '@/lib/bookmarks-service';
 
 export default function AddBookmarkScreen() {
   const { user, loading } = useAuth();
@@ -32,19 +32,15 @@ export default function AddBookmarkScreen() {
     }
 
     setSubmitting(true);
-
-    const { error } = await supabase.from('bookmarks').insert({
-      user_id: user.id,
-      url: url.trim(),
-      description: description.trim(),
-    });
-
-    setSubmitting(false);
-
-    if (error) {
-      setErrorText(error.message);
+    try {
+      await createBookmark(user.id, url.trim(), description.trim());
+    } catch (error) {
+      setSubmitting(false);
+      setErrorText(error instanceof Error ? error.message : 'Failed to save bookmark.');
       return;
     }
+
+    setSubmitting(false);
 
     router.replace('/bookmarks');
   };

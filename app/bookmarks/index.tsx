@@ -12,7 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
-import { supabase } from '@/lib/supabase';
+import { listBookmarks } from '@/lib/bookmarks-service';
 import type { Bookmark } from '@/types/bookmark';
 
 export default function BookmarksScreen() {
@@ -21,6 +21,7 @@ export default function BookmarksScreen() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [usingLocalFallback, setUsingLocalFallback] = useState(false);
 
   const isLarge = width >= 900;
   const cardWidth = useMemo(() => (isLarge ? '48.7%' : '100%'), [isLarge]);
@@ -31,18 +32,15 @@ export default function BookmarksScreen() {
     }
 
     setErrorText(null);
-    const { data, error } = await supabase
-      .from('bookmarks')
-      .select('id, user_id, url, description, created_at')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      setErrorText(error.message);
+    try {
+      const result = await listBookmarks(user.id);
+      setUsingLocalFallback(result.usingLocalFallback);
+      setBookmarks(result.bookmarks);
+    } catch (error) {
+      setUsingLocalFallback(false);
+      setErrorText(error instanceof Error ? error.message : 'Failed to load bookmarks.');
       return;
     }
-
-    setBookmarks((data ?? []) as Bookmark[]);
   }, [user]);
 
   useEffect(() => {
@@ -94,11 +92,9 @@ export default function BookmarksScreen() {
         </View>
 
         <View style={styles.topActions}>
-          <Link href="/bookmarks/add" asChild>
-            <Pressable style={[styles.actionBtn, styles.primaryBtn]}>
-              <Text style={styles.primaryBtnText}>Add Bookmark</Text>
-            </Pressable>
-          </Link>
+          <Pressable style={[styles.actionBtn, styles.primaryBtn]} onPress={() => router.push('/bookmarks/add')}>
+            <Text style={styles.primaryBtnText}>Add Bookmark</Text>
+          </Pressable>
           <Pressable onPress={onSignOut} style={[styles.actionBtn, styles.lightBtn]}>
             <Text style={styles.lightBtnText}>Sign Out</Text>
           </Pressable>
@@ -106,6 +102,11 @@ export default function BookmarksScreen() {
       </View>
 
       {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
+      {usingLocalFallback ? (
+        <Text style={styles.fallbackNotice}>
+          Running in local fallback mode because Supabase table public.bookmarks is missing.
+        </Text>
+      ) : null}
 
       <View style={styles.grid}>
         {bookmarks.map((bookmark) => (
@@ -198,6 +199,17 @@ const styles = StyleSheet.create({
   },
   error: {
     color: '#c92a2a',
+    marginBottom: 12,
+    fontSize: 14,
+  },
+  fallbackNotice: {
+    color: '#6b4f00',
+    backgroundColor: '#fff6db',
+    borderColor: '#f3dd98',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     marginBottom: 12,
     fontSize: 14,
   },

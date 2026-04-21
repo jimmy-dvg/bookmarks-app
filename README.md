@@ -26,7 +26,9 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
 
 ## Supabase SQL setup
 
-Run this SQL in your Supabase SQL editor:
+Run migrations in order from [supabase/migrations/202604210001_create_bookmarks_table.sql](supabase/migrations/202604210001_create_bookmarks_table.sql) and [supabase/migrations/202604210002_enable_bookmarks_rls.sql](supabase/migrations/202604210002_enable_bookmarks_rls.sql).
+
+If you prefer a single script, use [supabase/schema.sql](supabase/schema.sql) in Supabase SQL editor.
 
 ```sql
 create table if not exists public.bookmarks (

@@ -5,10 +5,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
 
+const DEMO_EMAIL = 'demo@example.com';
+const DEMO_PASSWORD = 'pass123';
+
 export default function LoginScreen() {
   const { signIn, user, loading } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -53,9 +56,10 @@ export default function LoginScreen() {
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
+          autoCorrect={false}
           keyboardType="email-address"
           style={styles.input}
-          placeholder="you@example.com"
+          placeholder={DEMO_EMAIL}
           placeholderTextColor="#8f96a3"
         />
 
@@ -64,12 +68,23 @@ export default function LoginScreen() {
           value={password}
           onChangeText={setPassword}
           secureTextEntry
+          autoCorrect={false}
           style={styles.input}
-          placeholder="Your password"
+          placeholder={DEMO_PASSWORD}
           placeholderTextColor="#8f96a3"
         />
 
         {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
+
+        <Pressable
+          onPress={() => {
+            setEmail(DEMO_EMAIL);
+            setPassword(DEMO_PASSWORD);
+            setErrorText(null);
+          }}
+          style={[styles.button, styles.demoButton]}>
+          <Text style={styles.demoButtonText}>Use Demo Credentials</Text>
+        </Pressable>
 
         <Pressable
           onPress={onSubmit}
@@ -140,6 +155,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
+  },
+  demoButton: {
+    backgroundColor: '#edf1fa',
+  },
+  demoButtonText: {
+    color: '#1f2937',
+    fontWeight: '700',
+    fontSize: 15,
+    textAlign: 'center',
   },
   buttonDisabled: {
     opacity: 0.6,

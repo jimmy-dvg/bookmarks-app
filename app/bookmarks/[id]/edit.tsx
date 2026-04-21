@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
-import { supabase } from '@/lib/supabase';
+import { getBookmark, updateBookmark } from '@/lib/bookmarks-service';
 import type { Bookmark } from '@/types/bookmark';
 
 export default function EditBookmarkScreen() {
@@ -30,22 +30,22 @@ export default function EditBookmarkScreen() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from('bookmarks')
-        .select('id, user_id, url, description, created_at')
-        .eq('id', id)
-        .eq('user_id', user.id)
-        .single();
+      try {
+        const data = await getBookmark(user.id, id);
+        if (!data) {
+          setErrorText('Bookmark not found.');
+          setLoadingBookmark(false);
+          return;
+        }
 
-      if (error) {
-        setErrorText(error.message);
+        const row = data as Bookmark;
+        setUrl(row.url);
+        setDescription(row.description ?? '');
+      } catch (error) {
+        setErrorText(error instanceof Error ? error.message : 'Failed to load bookmark.');
         setLoadingBookmark(false);
         return;
       }
-
-      const row = data as Bookmark;
-      setUrl(row.url);
-      setDescription(row.description ?? '');
       setLoadingBookmark(false);
     };
 
@@ -65,21 +65,16 @@ export default function EditBookmarkScreen() {
     }
 
     setSubmitting(true);
-    const { error } = await supabase
-      .from('bookmarks')
-      .update({
-        url: url.trim(),
-        description: description.trim(),
-      })
-      .eq('id', id)
-      .eq('user_id', user.id);
 
-    setSubmitting(false);
-
-    if (error) {
-      setErrorText(error.message);
+    try {
+      await updateBookmark(user.id, id, url.trim(), description.trim());
+    } catch (error) {
+      setSubmitting(false);
+      setErrorText(error instanceof Error ? error.message : 'Failed to update bookmark.');
       return;
     }
+
+    setSubmitting(false);
 
     router.replace(`/bookmarks/${id}`);
   };

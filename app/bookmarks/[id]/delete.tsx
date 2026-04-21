@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { PageShell } from '@/components/page-shell';
 import { useAuth } from '@/contexts/auth-context';
-import { supabase } from '@/lib/supabase';
+import { deleteBookmark } from '@/lib/bookmarks-service';
 
 export default function DeleteBookmarkScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,14 +27,15 @@ export default function DeleteBookmarkScreen() {
     setErrorText(null);
     setSubmitting(true);
 
-    const { error } = await supabase.from('bookmarks').delete().eq('id', id).eq('user_id', user.id);
-
-    setSubmitting(false);
-
-    if (error) {
-      setErrorText(error.message);
+    try {
+      await deleteBookmark(user.id, id);
+    } catch (error) {
+      setSubmitting(false);
+      setErrorText(error instanceof Error ? error.message : 'Failed to delete bookmark.');
       return;
     }
+
+    setSubmitting(false);
 
     router.replace('/bookmarks');
   };
